@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-50">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CynoHub Link UTM Updater</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    }
+  </script>
+  
+  <style>
+    /* Custom scrollbar for clean aesthetics */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f8fafc;
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Smooth transition for toast */
+    @keyframes slideUp {
+      from {
+        transform: translateY(1rem) scale(0.95);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800 antialiased flex flex-col justify-between selection:bg-indigo-500 selection:text-white">
+
+  <!-- Header / Navigation Bar -->
+  <header class="bg-white border-b border-slate-200/80 sticky top-0 z-10 backdrop-blur-md bg-white/95">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <!-- Logo Icon -->
+        <div class="h-10 w-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-indigo-600/10">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-slate-900">CynoHub Link Updater</h1>
+          <p class="text-xs font-medium text-slate-500">UTM Tracking Generator for YouTube Descriptions</p>
+        </div>
+      </div>
+      
+      <!-- Quick Status Indicator -->
+      <div id="statusBadge" class="hidden sm:flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+        <span class="h-2 w-2 rounded-full bg-amber-500 animate-pulse"></span>
+        <span id="statusText">Awaiting Video ID</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-grow py-8 px-4 sm:px-6 lg:px-8 max-w-4xl w-full mx-auto space-y-6">
+    
+    <!-- Info banner -->
+    <div class="bg-gradient-to-r from-slate-900 to-slate-800 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
+      <!-- Background Abstract Shape -->
+      <div class="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl transform translate-x-10 -translate-y-10"></div>
+      
+      <div class="flex items-start space-x-4">
+        <div class="p-2 bg-white/10 rounded-xl mt-0.5">
+          <svg class="h-6 w-6 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+          </svg>
+        </div>
+        <div class="space-y-1">
+          <h2 class="font-semibold text-lg">How it works</h2>
+          <p class="text-slate-300 text-sm leading-relaxed">
+            Enter a YouTube Video ID or paste the full YouTube URL in the field below. The utility will automatically locate any tracking links ending with <code class="bg-white/10 px-1.5 py-0.5 rounded font-mono text-xs text-white font-medium">?yt=...</code> or <code class="bg-white/10 px-1.5 py-0.5 rounded font-mono text-xs text-white font-medium">&yt=...</code> in your template, replace their values in real-time, and let you copy the updated text with a single click.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interface Card -->
+    <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden p-6 md:p-8 space-y-6">
+      
+      <!-- Form Input: Video ID -->
+      <div class="space-y-2">
+        <div class="flex justify-between items-center">
+          <label for="videoId" class="block text-sm font-semibold text-slate-700">YouTube Video ID / URL</label>
+          <span id="validationMsg" class="text-xs font-semibold text-slate-400">e.g., dIoSEswZNPk</span>
+        </div>
+        <div class="relative rounded-xl shadow-sm">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <!-- YouTube Play Icon -->
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.11C19.518 3.545 12 3.545 12 3.545s-7.518 0-9.388.508a3.003 3.003 0 0 0-2.11 2.11C0 8.033 0 12 0 12s0 3.967.502 5.837a3.003 3.003 0 0 0 2.11 2.11c1.87.508 9.388.508 9.388.508s7.518 0 9.388-.508a3.003 3.003 0 0 0 2.11-2.11C24 15.967 24 12 24 12s0-3.967-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+            </svg>
+          </div>
+          <input 
+            type="text" 
+            id="videoId" 
+            placeholder="Paste YouTube ID or URL..." 
+            class="block w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-medium text-slate-900 placeholder-slate-400"
+            autofocus
+            autocomplete="off"
+          >
+        </div>
+      </div>
+
+      <!-- Grid Layout for Inputs & Outputs -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        
+        <!-- Left Side: Source Template Textarea -->
+        <div class="flex flex-col space-y-2">
+          <div class="flex justify-between items-center">
+            <label for="templateText" class="block text-sm font-semibold text-slate-700">Description Template</label>
+            <button 
+              id="btnReset"
+              type="button" 
+              class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors flex items-center space-x-1"
+              title="Reset template to default"
+            >
+              <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 7.89H18" />
+              </svg>
+              <span>Reset</span>
+            </button>
+          </div>
+          <textarea 
+            id="templateText" 
+            placeholder="Paste description template here..." 
+            class="flex-grow w-full h-[320px] p-4 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-mono text-[11px] leading-relaxed text-slate-700 resize-none"
+          ></textarea>
+        </div>
+
+        <!-- Right Side: Read-Only Output Textarea -->
+        <div class="flex flex-col space-y-2">
+          <div class="flex justify-between items-center">
+            <label for="outputText" class="block text-sm font-semibold text-indigo-700">Updated Output</label>
+            <span id="linksCountBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center space-x-1">
+              <span>0 links found</span>
+            </span>
+          </div>
+          <textarea 
+            id="outputText" 
+            readonly 
+            placeholder="Output will update in real-time here..." 
+            class="flex-grow w-full h-[320px] p-4 bg-indigo-50/20 border-2 border-indigo-100/60 rounded-xl focus:outline-none font-mono text-[11px] leading-relaxed text-slate-900 resize-none cursor-text select-all"
+          ></textarea>
+        </div>
+
+      </div>
+
+      <!-- Copy Action Button -->
+      <div class="pt-2">
+        <button 
+          id="btnCopy" 
+          type="button"
+          class="w-full py-4 px-6 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold text-base shadow-lg shadow-indigo-600/10 hover:shadow-indigo-600/20 active:shadow-inner transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center space-x-2.5 cursor-pointer"
+        >
+          <!-- Copy SVG Icon -->
+          <svg id="copyIcon" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+          </svg>
+          <!-- Checkmark SVG Icon (hidden initially) -->
+          <svg id="checkIcon" class="h-5 w-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          <span id="btnCopyText">Copy Description to Clipboard</span>
+        </button>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Sticky Toast Notification (Rendered dynamically in JS) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+  <!-- Footer -->
+  <footer class="bg-slate-100 border-t border-slate-200 py-6 text-center text-xs text-slate-400 font-medium">
+    <p>&copy; 2026 CynoHub. Created for the Marketing and Video Editing Team.</p>
+  </footer>
+
+  <script>
+    // Default prefilled template data
+    const DEFAULT_TEMPLATE = `💻 Skill Development Courses:
+
+Ready to boost your skills even further? Check out these amazing courses:
+
+🔥 Trending : Gen AI & AI Agents Course : https://www.cynohub.com/courses/Learn-Generative-AI.html?yt=dIoSEswZNPk
+
+🌐 Python Certification Program : https://www.cynohub.com/courses/Learn-Python-Development.html?yt=dIoSEswZNPk
+ 
+☕ Java Programming : https://www.cynohub.com/courses/Learn-Java-Development.html?yt=dIoSEswZNPk
+ 
+💼 Full-Stack Development with Placement Prep : https://www.cynohub.com/courses/Learn-Full-Stack-Development.html?yt=dIoSEswZNPk
+ 
+🛠️ Front-end Development with Placement Prep : https://www.cynohub.com/courses/Learn-Frontend-Development.html?yt=dIoSEswZNPk
+ 
+🌍 Web Development Course : https://www.cynohub.com/courses/Learn-Web-Development.html?yt=dIoSEswZNPk
+ 
+🙋🏻 Spoken English Course : https://www.cynohub.com/courses/Learn-Spoken-English.html?yt=dIoSEswZNPk
+ 
+💼 Placement Training & Interview Course : https://www.cynohub.com/courses/Master-Interview-Preparation.html?yt=dIoSEswZNPk
+
+Have questions about courses? Our support team is here for you!
+👉 Message us on WhatsApp: https://wa.me/919347411726`;
+
+    // DOM Elements
+    const videoIdInput = document.getElementById('videoId');
+    const templateTextarea = document.getElementById('templateText');
+    const outputTextarea = document.getElementById('outputText');
+    const btnCopy = document.getElementById('btnCopy');
+    const btnCopyText = document.getElementById('btnCopyText');
+    const copyIcon = document.getElementById('copyIcon');
+    const checkIcon = document.getElementById('checkIcon');
+    const btnReset = document.getElementById('btnReset');
+    const validationMsg = document.getElementById('validationMsg');
+    const statusBadge = document.getElementById('statusBadge');
+    const statusText = document.getElementById('statusText');
+    const linksCountBadge = document.getElementById('linksCountBadge');
+    const toastContainer = document.getElementById('toastContainer');
+
+    // Initialize the template textarea
+    templateTextarea.value = DEFAULT_TEMPLATE;
+
+    // Helper: Extract YouTube Video ID from full URL or return clean ID
+    function extractVideoId(input) {
+      input = input.trim();
+      if (!input) return '';
+
+      // Pattern 1: Standard youtube.com URLs, shorts, embeds, and mobile links
+      // Covers: youtube.com/watch?v=ID, youtu.be/ID, youtube.com/embed/ID, youtube.com/shorts/ID, etc.
+      const patterns = [
+        /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/v\/|youtube\.com\/\?v=)([a-zA-Z0-9_-]{11})/,
+        /^[a-zA-Z0-9_-]{11}$/ // Matches simple 11-char ID
+      ];
+
+      for (const pattern of patterns) {
+        const match = input.match(pattern);
+        if (match) {
+          // If match group 1 exists, use it. Otherwise, use full match.
+          return match[1] || match[0];
+        }
+      }
+
+      // Fallback: If it has no directory separators/dots, treat it as ID
+      if (!input.includes('/') && !input.includes('.')) {
+        return input;
+      }
+
+      return input; // return as is if no extraction was possible
+    }
+
+    // Function to show toast notification
+    function showToast(message, type = 'success') {
+      const toast = document.createElement('div');
+      toast.className = `animate-slide-up flex items-center space-x-2.5 px-4 py-3.5 bg-slate-900 border border-slate-800 text-white rounded-xl shadow-xl pointer-events-auto text-sm font-medium transition-all max-w-sm`;
+      
+      let icon = '';
+      if (type === 'success') {
+        icon = `<span class="p-1 rounded-lg bg-green-500/10 text-green-400">
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </span>`;
+      } else if (type === 'info') {
+        icon = `<span class="p-1 rounded-lg bg-indigo-500/10 text-indigo-400">
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </span>`;
+      } else if (type === 'warning') {
+        icon = `<span class="p-1 rounded-lg bg-amber-500/10 text-amber-400">
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  </svg>
+                </span>`;
+      }
+
+      toast.innerHTML = `${icon}<span>${message}</span>`;
+      toastContainer.appendChild(toast);
+
+      // Auto-remove toast after 3 seconds
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // Core UTM Updater Logic
+    function updateUTM() {
+      let rawInput = videoIdInput.value.trim();
+      let template = templateTextarea.value;
+      
+      // Keep track of extracted vs raw value for validation display
+      let videoId = rawInput;
+
+      // Check if user pasted a full YouTube link and extract ID
+      if (rawInput.includes('http') || rawInput.includes('youtube.com') || rawInput.includes('youtu.be')) {
+        const extracted = extractVideoId(rawInput);
+        if (extracted && extracted !== rawInput) {
+          videoIdInput.value = extracted;
+          videoId = extracted;
+          showToast("YouTube Video ID auto-extracted!", "info");
+        }
+      }
+
+      // 1. Validation & Badge status styling
+      if (videoId === '') {
+        // Awaiting state
+        validationMsg.textContent = "e.g., dIoSEswZNPk";
+        validationMsg.className = "text-xs font-semibold text-slate-400";
+        videoIdInput.classList.remove('border-emerald-500', 'focus:ring-emerald-500/20', 'focus:border-emerald-500', 'border-amber-500', 'focus:ring-amber-500/20', 'focus:border-amber-500');
+        
+        statusBadge.className = "flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200";
+        statusText.textContent = "Awaiting Video ID";
+      } else if (/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+        // Valid 11-char ID
+        validationMsg.textContent = "Valid Video ID Format";
+        validationMsg.className = "text-xs font-semibold text-emerald-600";
+        videoIdInput.classList.remove('border-amber-500', 'focus:ring-amber-500/20', 'focus:border-amber-500');
+        videoIdInput.classList.add('border-emerald-500', 'focus:ring-emerald-500/20', 'focus:border-emerald-500');
+
+        statusBadge.className = "flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200";
+        statusText.textContent = "YouTube ID Ready";
+      } else {
+        // Non-standard ID (longer, shorter, or has strange chars)
+        validationMsg.textContent = "Non-standard ID length (usually 11 chars)";
+        validationMsg.className = "text-xs font-semibold text-amber-600";
+        videoIdInput.classList.remove('border-emerald-500', 'focus:ring-emerald-500/20', 'focus:border-emerald-500');
+        videoIdInput.classList.add('border-amber-500', 'focus:ring-amber-500/20', 'focus:border-amber-500');
+
+        statusBadge.className = "flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200";
+        statusText.textContent = "Check Video ID";
+      }
+
+      statusBadge.classList.remove('hidden');
+
+      // 2. Replacement Logic
+      // Regular expression to match any tracking parameter ?yt=... or &yt=... (until space or newline)
+      const regex = /([\?&]yt=)[^\s]*/g;
+      
+      // Match count helper
+      const matches = template.match(regex);
+      const matchCount = matches ? matches.length : 0;
+
+      // Update link counter badge
+      if (matchCount === 0) {
+        linksCountBadge.innerHTML = `<span>0 links found</span>`;
+        linksCountBadge.className = "px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-500 border border-slate-200 flex items-center space-x-1";
+      } else {
+        linksCountBadge.innerHTML = `
+          <svg class="h-3 w-3 animate-pulse text-indigo-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+          <span>${matchCount} tracking link${matchCount > 1 ? 's' : ''} active</span>
+        `;
+        linksCountBadge.className = "px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100 flex items-center space-x-1";
+      }
+
+      // Perform replace
+      const updatedOutput = template.replace(regex, `$1${videoId}`);
+      outputTextarea.value = updatedOutput;
+    }
+
+    // Event Listeners for real-time synchronization
+    videoIdInput.addEventListener('input', updateUTM);
+    templateTextarea.addEventListener('input', updateUTM);
+
+    // Reset Template to Defaults
+    btnReset.addEventListener('click', () => {
+      if (templateTextarea.value !== DEFAULT_TEMPLATE) {
+        if (confirm("Are you sure you want to reset the Description Template back to the CynoHub default courses? Your custom changes will be lost.")) {
+          templateTextarea.value = DEFAULT_TEMPLATE;
+          updateUTM();
+          showToast("Template reset to defaults.", "info");
+        }
+      }
+    });
+
+    // Clipboard Copy Functionality
+    btnCopy.addEventListener('click', async () => {
+      const outputVal = outputTextarea.value;
+      
+      if (!outputVal.trim()) {
+        showToast("There is no output text to copy!", "warning");
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(outputVal);
+        
+        // Success feedback
+        showToast("Description copied to clipboard!");
+        
+        // Temporarily change button style
+        btnCopy.classList.remove('bg-indigo-600', 'hover:bg-indigo-700', 'shadow-indigo-600/10', 'hover:shadow-indigo-600/20');
+        btnCopy.classList.add('bg-emerald-600', 'hover:bg-emerald-700', 'shadow-emerald-600/10', 'hover:shadow-emerald-600/20');
+        btnCopyText.textContent = "Copied!";
+        copyIcon.classList.add('hidden');
+        checkIcon.classList.remove('hidden');
+
+        // Restore button state after 2 seconds
+        setTimeout(() => {
+          btnCopy.classList.remove('bg-emerald-600', 'hover:bg-emerald-700', 'shadow-emerald-600/10', 'hover:shadow-emerald-600/20');
+          btnCopy.classList.add('bg-indigo-600', 'hover:bg-indigo-700', 'shadow-indigo-600/10', 'hover:shadow-indigo-600/20');
+          btnCopyText.textContent = "Copy Description to Clipboard";
+          copyIcon.classList.remove('hidden');
+          checkIcon.classList.add('hidden');
+        }, 2000);
+
+      } catch (err) {
+        console.error("Failed to copy text: ", err);
+        showToast("Failed to copy. Please manually select and copy.", "warning");
+      }
+    });
+
+    // Initial load sync
+    updateUTM();
+  </script>
+</body>
+</html>
